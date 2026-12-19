@@ -6,16 +6,24 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import com.luxeron.auroracut.feature.gallery.GalleryViewModel
 import com.luxeron.auroracut.ui.AuroraRoot
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    private val galleryViewModel: GalleryViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            AuroraRoot(initialMedia = extractSharedMedia(intent))
+            AuroraRoot(
+                initialMedia = extractSharedMedia(intent),
+                galleryViewModel = galleryViewModel
+            )
         }
     }
 
