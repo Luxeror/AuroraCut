@@ -1,6 +1,14 @@
 package com.luxeron.auroracut.feature.player
 
+import android.app.Activity
+import android.app.PictureInPictureParams
+import android.content.Context
+import android.content.ContextWrapper
+import android.util.Rational
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,12 +31,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +64,7 @@ fun VideoPlayerScreen(
     var selectedSpeed by rememberSaveable { mutableFloatStateOf(1f) }
     var pointA by rememberSaveable { mutableLongStateOf(-1L) }
     var pointB by rememberSaveable { mutableLongStateOf(-1L) }
+    var playerView by remember { mutableStateOf<PlayerView?>(null) }
 
     LaunchedEffect(asset.uri, player) {
         player.setMediaItem(MediaItem.fromUri(asset.uri))
@@ -97,22 +108,73 @@ fun VideoPlayerScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            OutlinedButton(
+                onClick = {
+                    context.findActivity()?.enterPictureInPictureMode(
+                        PictureInPictureParams.Builder()
+                            .setAspectRatio(Rational(16, 9))
+                            .build()
+                    )
+                }
+            ) { Text("PiP") }
         }
 
-        AndroidView(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .background(Color(0xFF080707)),
-            factory = { viewContext ->
-                PlayerView(viewContext).apply {
-                    useController = true
-                    controllerShowTimeoutMs = 3_000
-                    this.player = player
+                .background(Color(0xFF080707))
+        ) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { viewContext ->
+                    PlayerView(viewContext).apply {
+                        useController = true
+                        controllerShowTimeoutMs = 3_000
+                        this.player = player
+                        playerView = this
+                    }
+                },
+                update = {
+                    it.player = player
+                    playerView = it
                 }
-            },
-            update = { it.player = player }
-        )
+            )
+
+            // Keep the bottom controller area unobstructed; gesture region handles
+            // taps, double-tap seeking and temporary 2x hold-speed.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.78f)
+                    .align(Alignment.TopCenter)
+                    .pointerInput(player, selectedSpeed) {
+                        var boosting = false
+                        detectTapGestures(
+                            onPress = {
+                                tryAwaitRelease()
+                                if (boosting) {
+                                    boosting = false
+                                    player.playbackParameters = PlaybackParameters(selectedSpeed)
+                                }
+                            },
+                            onTap = { playerView?.showController() },
+                            onDoubleTap = { offset ->
+                                if (offset.x < size.width / 2f) {
+                                    player.seekTo((player.currentPosition - 10_000L).coerceAtLeast(0L))
+                                } else {
+                                    player.seekTo(player.currentPosition + 10_000L)
+                                }
+                                playerView?.showController()
+                            },
+                            onLongPress = {
+                                boosting = true
+                                player.playbackParameters = PlaybackParameters(2f)
+                            }
+                        )
+                    }
+            )
+        }
 
         Text(
             text = "СКОРОСТЬ ВОСПРОИЗВЕДЕНИЯ",
@@ -210,4 +272,14 @@ fun VideoPlayerScreen(
             )
         }
     }
+}
+
+
+private fun Context.findActivity(): Activity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return current as? Activity
 }
