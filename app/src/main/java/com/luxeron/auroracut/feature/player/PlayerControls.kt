@@ -16,6 +16,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -23,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +36,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -117,9 +121,17 @@ private fun SeekRow(player: Player, state: TransportState) {
             fontFamily = FontFamily.Monospace,
         )
         val duration = state.duration.coerceAtLeast(1L)
+        val slider = remember(player) { SliderState() }
+        val seekLabel = stringResource(R.string.player_seek)
+        SideEffect {
+            if (scrub == null) slider.value = (position.toFloat() / duration).coerceIn(0f, 1f)
+        }
         Slider(
-            value = ((scrub ?: position).toFloat() / duration).coerceIn(0f, 1f),
-            onValueChange = { scrub = (it * duration.toDouble()).toLong() },
+            slider,
+            onValueChange = {
+                slider.value = it
+                scrub = (it * duration.toDouble()).toLong()
+            },
             onValueChangeFinished = {
                 scrub?.let {
                     player.seekTo(it)
@@ -128,7 +140,7 @@ private fun SeekRow(player: Player, state: TransportState) {
                 scrub = null
             },
             enabled = state.seekable && state.duration > 0,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).semantics { contentDescription = seekLabel },
         )
         Text(
             text = if (state.duration > 0) playbackClock(state.duration) else "−:−−",
