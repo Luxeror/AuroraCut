@@ -93,8 +93,8 @@ class PlaybackService : MediaSessionService(), Player.Listener {
 
     internal fun setLoop(a: Long, b: Long) {
         loop = PlaybackLoop.at(a, b, engine.duration)
+        if (loop.active) engine.seekTo(loop.start)
         scheduleBoundary()
-        rewindIfNeeded()
     }
 
     // A playback-clock message follows playback speed and buffering without a polling coroutine.

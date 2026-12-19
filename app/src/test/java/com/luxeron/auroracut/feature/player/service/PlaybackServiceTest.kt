@@ -29,6 +29,7 @@ class PlaybackServiceTest {
             assertSame(player, service.sessions.single().player)
             player.setMediaItem(MediaItem.fromUri(clip.uri))
             service.setLoop(1000, 3000)
+            assertEquals(1000L, player.currentPosition)
             assertEquals(PlaybackLoop.at(1000, 3000, 6000), binder.attach(clip).loop)
             assertEquals(clip, PlaybackService.currentVideo)
 
