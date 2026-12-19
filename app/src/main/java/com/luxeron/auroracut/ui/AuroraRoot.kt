@@ -2,6 +2,7 @@ package com.luxeron.auroracut.ui
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.media3.common.util.UnstableApi
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -52,6 +53,7 @@ import com.luxeron.auroracut.ui.state.AuroraReducer
 import com.luxeron.auroracut.ui.state.AuroraUiState
 import com.luxeron.auroracut.ui.theme.AuroraTheme
 
+@UnstableApi
 @Composable
 fun AuroraRoot(
     initialMedia: List<Uri> = emptyList(),
