@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_back">Назад</string>
+    <string name="player_mark">Отметить момент</string>
+    <string name="player_find">Найти моменты</string>
+    <string name="player_brightness">Яркость %1$d%%</string>
+    <string name="player_volume">Громкость %1$d%%</string>
+    <string name="player_fixed_volume">Измените громкость кнопками устройства</string>
+    <string name="player_reset_zoom">%1$d%% · Сброс</string>
+    <string name="player_subtitles">Субтитры</string>
+    <string name="player_subtitles_off">Выключить</string>
+    <string name="player_track">Дорожка %1$d</string>
+    <string name="player_choose_subtitle">Открыть SRT, VTT, ASS или SSA</string>
+    <string name="player_wrong_subtitle">Не удалось открыть субтитры. Выберите файл SRT, VTT, ASS или SSA.</string>
+    <string name="player_unavailable">Нет соединения со службой воспроизведения</string>
+    <string name="player_failed">Не удалось воспроизвести видео. Проверьте доступ к файлу и поддержку формата.</string>
+    <string name="player_retry">Открыть заново</string>
+    <string name="player_pip">Картинка в картинке</string>
+    <string name="player_pip_failed">Система не разрешила открыть плавающее окно</string>
+    <string name="player_speed">Скорость</string>
+    <string name="player_play">Смотреть</string>
+    <string name="player_pause">Пауза</string>
+    <string name="player_before">−10 с</string>
+    <string name="player_after">+10 с</string>
+    <string name="player_frames">Шаг по частоте ≈ %1$.2f кадр/с</string>
+    <string name="player_prev_frame">−1 кадр</string>
+    <string name="player_next_frame">+1 кадр</string>
+    <string name="player_loop_start">Начало A</string>
+    <string name="player_loop_end">Конец B</string>
+    <string name="player_reset">Сброс</string>
+    <string name="player_loop_invalid">Установите B после A</string>
+</resources>
