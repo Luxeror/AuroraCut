@@ -1,378 +1,278 @@
 package com.luxeron.auroracut.feature.player
 
-import android.app.Activity
 import android.app.PictureInPictureParams
-import android.content.Context
-import android.media.AudioManager
-import android.content.ContextWrapper
+import android.content.pm.PackageManager
+import android.graphics.Rect
+import android.os.Build
 import android.util.Rational
-import android.view.WindowManager
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.style.TextAlign
-import kotlin.math.roundToInt
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.app.PictureInPictureModeChangedInfo
+import androidx.core.util.Consumer
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.PlayerView
+import com.luxeron.auroracut.R
 import com.luxeron.auroracut.domain.media.VideoAsset
-import kotlinx.coroutines.delay
+import com.luxeron.auroracut.feature.player.service.rememberPlayback
+
+@UnstableApi
+private fun Player.openClip(asset: VideoAsset, startMs: Long) {
+    val item = MediaItem.Builder()
+        .setUri(asset.uri)
+        .setMediaId(asset.uri)
+        .setMediaMetadata(MediaMetadata.Builder().setTitle(asset.displayName).build())
+        .build()
+    trackSelectionParameters = trackSelectionParameters.buildUpon()
+        .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+        .setPreferredTextLabels()
+        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+        .build()
+    setMediaItem(item, startMs.coerceAtLeast(0L))
+    prepare()
+    play()
+}
+
+@Composable
+private fun rememberPip(activity: ComponentActivity?): Boolean {
+    var pip by remember(activity) { mutableStateOf(activity?.isInPictureInPictureMode == true) }
+    DisposableEffect(activity) {
+        val listener = Consumer<PictureInPictureModeChangedInfo> { pip = it.isInPictureInPictureMode }
+        activity?.addOnPictureInPictureModeChangedListener(listener)
+        onDispose { activity?.removeOnPictureInPictureModeChangedListener(listener) }
+    }
+    return pip
+}
+
+private fun ComponentActivity.enterPip(bounds: Rect, player: Player) {
+    val size = player.videoSize
+    val ratio = (size.width * size.pixelWidthHeightRatio / size.height)
+        .takeIf { it.isFinite() && it > 0 } ?: (16f / 9)
+    val params = PictureInPictureParams.Builder()
+        .setAspectRatio(Rational((ratio.coerceIn(0.42f, 2.38f) * 1000).toInt(), 1000))
+        .setSourceRectHint(bounds)
+        .apply { if (Build.VERSION.SDK_INT >= 31) setAutoEnterEnabled(false) }
+        .build()
+    val entered = try {
+        enterPictureInPictureMode(params)
+    } catch (_: IllegalStateException) {
+        false
+    } catch (_: IllegalArgumentException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+    if (!entered) Toast.makeText(this, R.string.player_pip_failed, Toast.LENGTH_SHORT).show()
+}
+
+@Composable
+private fun PlayerTitle(
+    title: String,
+    onExit: () -> Unit,
+    onMark: (() -> Unit)?,
+    onPip: (() -> Unit)?,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val back = stringResource(R.string.player_back)
+        IconButton(onClick = onExit, modifier = Modifier.testTag("player_back").semantics { contentDescription = back }) {
+            val ink = MaterialTheme.colorScheme.onBackground
+            Canvas(Modifier.size(24.dp)) {
+                val path = Path().apply {
+                    moveTo(size.width * 0.65f, size.height * 0.16f)
+                    lineTo(size.width * 0.30f, size.height * 0.50f)
+                    lineTo(size.width * 0.65f, size.height * 0.84f)
+                }
+                drawPath(path, ink, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+            }
+        }
+        Text(
+            text = title,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.titleMedium,
+        )
+        if (onMark != null) {
+            val mark = stringResource(R.string.player_mark)
+            IconButton(onClick = onMark, modifier = Modifier.testTag("mark").semantics { contentDescription = mark }) {
+                val accent = MaterialTheme.colorScheme.primary
+                Canvas(Modifier.size(24.dp)) {
+                    drawPath(
+                        Path().apply {
+                            moveTo(size.width * 0.2f, size.height * 0.08f)
+                            lineTo(size.width * 0.8f, size.height * 0.08f)
+                            lineTo(size.width * 0.8f, size.height * 0.94f)
+                            lineTo(size.width * 0.5f, size.height * 0.72f)
+                            lineTo(size.width * 0.2f, size.height * 0.94f)
+                            close()
+                        },
+                        accent,
+                    )
+                }
+            }
+        }
+        if (onPip != null) {
+            val hint = stringResource(R.string.player_pip)
+            IconButton(onClick = onPip, modifier = Modifier.semantics { contentDescription = hint }) {
+                val ink = MaterialTheme.colorScheme.onBackground
+                Canvas(Modifier.size(24.dp)) {
+                    drawRect(ink, Offset(0f, size.height * 0.15f), Size(size.width, size.height * 0.7f), style = Stroke(2.dp.toPx()))
+                    drawRect(ink, Offset(size.width * 0.47f, size.height * 0.45f), Size(size.width * 0.4f, size.height * 0.27f))
+                }
+            }
+        }
+    }
+}
 
 @UnstableApi
 @Composable
 fun VideoPlayerScreen(
     asset: VideoAsset,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onMark: (Long) -> Unit,
+    onFindMoments: () -> Unit,
+    startMs: Long = 0L,
 ) {
-    val context = LocalContext.current
-    val player = remember(context) { ExoPlayer.Builder(context).build() }
-    var selectedSpeed by rememberSaveable { mutableFloatStateOf(1f) }
-    var pointA by rememberSaveable { mutableLongStateOf(-1L) }
-    var pointB by rememberSaveable { mutableLongStateOf(-1L) }
-    var playerView by remember { mutableStateOf<PlayerView?>(null) }
-    val activity = remember(context) { context.findActivity() }
-    val originalBrightness = remember(activity) {
-        activity?.window?.attributes?.screenBrightness
-            ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+    val activity = LocalActivity.current as? ComponentActivity
+    val pip = rememberPip(activity)
+    val supportsPip = remember(activity) {
+        activity?.packageManager?.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) == true
     }
-    var brightness by remember(activity) {
-        mutableFloatStateOf(if (originalBrightness >= 0f) originalBrightness else 0.5f)
+    val bounds = remember { Rect() }
+    val playback = rememberPlayback(asset)
+    val player = playback.player
+    val state = player?.let { rememberTransport(it) }
+    var expanded by remember(asset.uri) { mutableStateOf(false) }
+    val controls = !pip && (!expanded || state == null || state.failed)
+    fun exit() {
+        playback.stop()
+        onBack()
     }
-    val audioManager = remember(context) {
-        context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    BackHandler {
+        if (!controls) expanded = false else exit()
     }
-    val maxMusicVolume = remember(audioManager) {
-        audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-    }
-    var gestureLabel by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(gestureLabel) {
-        if (gestureLabel != null) {
-            delay(700)
-            gestureLabel = null
+    LaunchedEffect(player, asset.uri) {
+        if (player != null && player.currentMediaItem?.mediaId != asset.uri) {
+            player.openClip(asset, startMs)
         }
     }
-
-    LaunchedEffect(asset.uri, player) {
-        player.setMediaItem(MediaItem.fromUri(asset.uri))
-        player.prepare()
-        player.playWhenReady = true
-    }
-
-    LaunchedEffect(player, pointA, pointB) {
-        if (pointA >= 0L && pointB > pointA) {
-            while (true) {
-                if (player.isPlaying && player.currentPosition >= pointB) {
-                    player.seekTo(pointA)
-                }
-                delay(60)
-            }
-        }
-    }
-
-    DisposableEffect(player, activity, originalBrightness) {
-        onDispose {
-            player.release()
-            activity?.window?.attributes = activity.window.attributes.apply {
-                screenBrightness = originalBrightness
-            }
-        }
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(Color.Black)
+            .then(if (pip) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing)),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedButton(onClick = onBack) { Text("Назад") }
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = asset.displayName,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            OutlinedButton(
-                onClick = {
-                    context.findActivity()?.enterPictureInPictureMode(
-                        PictureInPictureParams.Builder()
-                            .setAspectRatio(Rational(16, 9))
-                            .build()
-                    )
-                }
-            ) { Text("PiP") }
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .background(Color(0xFF080707))
-        ) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { viewContext ->
-                    PlayerView(viewContext).apply {
-                        useController = true
-                        controllerShowTimeoutMs = 3_000
-                        this.player = player
-                        playerView = this
-                    }
-                },
-                update = {
-                    it.player = player
-                    playerView = it
-                }
-            )
-
-            // Keep the bottom controller area unobstructed; gesture region handles
-            // taps, double-tap seeking and temporary 2x hold-speed.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.78f)
-                    .align(Alignment.TopCenter)
-                    .pointerInput(player, selectedSpeed) {
-                        var boosting = false
-                        detectTapGestures(
-                            onPress = {
-                                tryAwaitRelease()
-                                if (boosting) {
-                                    boosting = false
-                                    player.playbackParameters = PlaybackParameters(selectedSpeed)
-                                }
-                            },
-                            onTap = { playerView?.showController() },
-                            onDoubleTap = { offset ->
-                                if (offset.x < size.width / 2f) {
-                                    player.seekTo((player.currentPosition - 10_000L).coerceAtLeast(0L))
-                                } else {
-                                    player.seekTo(player.currentPosition + 10_000L)
-                                }
-                                playerView?.showController()
-                            },
-                            onLongPress = {
-                                boosting = true
-                                player.playbackParameters = PlaybackParameters(2f)
-                            }
-                        )
-                    }
-            ) {
-                Row(Modifier.fillMaxSize()) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .pointerInput(activity, originalBrightness) {
-                                var currentBrightness = brightness
-                                detectVerticalDragGestures { change, dragAmount ->
-                                    change.consume()
-                                    currentBrightness = (
-                                        currentBrightness - dragAmount / size.height.coerceAtLeast(1)
-                                    ).coerceIn(0.02f, 1f)
-                                    brightness = currentBrightness
-                                    activity?.window?.attributes = activity.window.attributes.apply {
-                                        screenBrightness = currentBrightness
-                                    }
-                                    gestureLabel = "Яркость ${(currentBrightness * 100).roundToInt()}%"
-                                }
-                            }
-                    )
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .pointerInput(audioManager, maxMusicVolume) {
-                                var currentVolume =
-                                    audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
-                                        .toFloat() / maxMusicVolume
-                                detectVerticalDragGestures { change, dragAmount ->
-                                    change.consume()
-                                    currentVolume = (
-                                        currentVolume - dragAmount / size.height.coerceAtLeast(1)
-                                    ).coerceIn(0f, 1f)
-                                    val targetVolume = (currentVolume * maxMusicVolume).roundToInt()
-                                    runCatching {
-                                        audioManager.setStreamVolume(
-                                            AudioManager.STREAM_MUSIC,
-                                            targetVolume.coerceIn(0, maxMusicVolume),
-                                            0
-                                        )
-                                    }
-                                    gestureLabel = "Громкость ${(currentVolume * 100).roundToInt()}%"
-                                }
-                            }
-                    )
-                }
-                if (gestureLabel != null) {
-                    Text(
-                        text = gestureLabel.orEmpty(),
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 14.dp, vertical = 9.dp)
-                    )
-                }
-            }
-        }
-
-        Text(
-            text = "СКОРОСТЬ ВОСПРОИЗВЕДЕНИЯ",
-            color = Color(0xFFAAA2A1),
-            fontSize = 10.sp,
-            letterSpacing = 1.5.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 3f, 4f).forEach { speed ->
-                val selected = selectedSpeed == speed
-                Button(
-                    onClick = {
-                        selectedSpeed = speed
-                        player.playbackParameters = PlaybackParameters(speed)
+        val panelHeight = maxHeight * 0.48f
+        Column(Modifier.fillMaxSize()) {
+            if (controls) {
+                val available = player?.takeIf { state?.failed == false }
+                PlayerTitle(
+                    title = asset.displayName,
+                    onExit = ::exit,
+                    onMark = available?.let { { onMark(it.currentPosition) } },
+                    onPip = if (available != null && supportsPip && activity != null) {
+                        { activity.enterPip(bounds, available) }
+                    } else {
+                        null
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (selected) MaterialTheme.colorScheme.primary else Color(0xFF1A1718),
-                        contentColor = Color(0xFFE8DCC4)
+                )
+            }
+            if (player == null || state == null || state.failed) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    if (playback.failed || state?.failed == true) {
+                        Column(
+                            modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = stringResource(if (player == null) R.string.player_unavailable else R.string.player_failed),
+                                color = MaterialTheme.colorScheme.onBackground,
+                            )
+                            if (player != null) {
+                                Button(onClick = { player.openClip(asset, startMs) }) {
+                                    Text(stringResource(R.string.player_retry))
+                                }
+                            }
+                        }
+                    } else {
+                        CircularProgressIndicator()
+                    }
+                }
+            } else {
+                VideoSurface(
+                    player = player,
+                    activity = activity,
+                    pip = pip,
+                    playing = state.playing,
+                    onTap = { expanded = !expanded },
+                    modifier = Modifier.fillMaxWidth().weight(1f).onGloballyPositioned {
+                        val rect = it.boundsInWindow()
+                        bounds.set(rect.left.toInt(), rect.top.toInt(), rect.right.toInt(), rect.bottom.toInt())
+                    },
+                )
+                if (controls) {
+                    PlayerControls(
+                        player,
+                        state,
+                        playback,
+                        onFindMoments = {
+                            playback.stop()
+                            onFindMoments()
+                        },
+                        modifier = Modifier.heightIn(max = panelHeight).padding(horizontal = 8.dp),
                     )
-                ) {
-                    Text("${speed}x", fontSize = 12.sp)
                 }
             }
         }
-
-        Text(
-            text = "ТОЧНАЯ НАВИГАЦИЯ",
-            color = Color(0xFFAAA2A1),
-            fontSize = 10.sp,
-            letterSpacing = 1.5.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedButton(
-                onClick = { player.seekTo((player.currentPosition - 10_000L).coerceAtLeast(0L)) },
-                modifier = Modifier.weight(1f)
-            ) { Text("−10 сек") }
-            OutlinedButton(
-                onClick = { player.seekTo(player.currentPosition + 10_000L) },
-                modifier = Modifier.weight(1f)
-            ) { Text("+10 сек") }
-        }
-
-        Text(
-            text = "ПОВТОР ФРАГМЕНТА A–B",
-            color = Color(0xFFAAA2A1),
-            fontSize = 10.sp,
-            letterSpacing = 1.5.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedButton(
-                onClick = {
-                    pointA = player.currentPosition
-                    pointB = -1L
-                },
-                modifier = Modifier.weight(1f)
-            ) { Text(if (pointA >= 0L) "A · ${pointA / 1000}s" else "Установить A") }
-            OutlinedButton(
-                onClick = {
-                    val current = player.currentPosition
-                    if (pointA >= 0L && current > pointA) pointB = current
-                    else {
-                        pointA = current
-                        pointB = -1L
-                    }
-                },
-                modifier = Modifier.weight(1f)
-            ) { Text(if (pointB >= 0L) "B · ${pointB / 1000}s" else "Установить B") }
-            OutlinedButton(onClick = {
-                pointA = -1L
-                pointB = -1L
-            }) {
-                Text("Сброс")
-            }
-        }
-
-        if (pointA >= 0L && pointB > pointA) {
-            Text(
-                text = "Повторяется от ${pointA / 1000}s до ${pointB / 1000}s",
-                color = MaterialTheme.colorScheme.secondary,
-                fontSize = 12.sp
-            )
-        }
     }
-}
-
-
-private fun Context.findActivity(): Activity? {
-    var current: Context = this
-    while (current is ContextWrapper) {
-        if (current is Activity) return current
-        current = current.baseContext
-    }
-    return current as? Activity
 }

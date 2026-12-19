@@ -1,0 +1,21 @@
+<resources>
+    <string name="worlds_library">Медиатека</string>
+    <string name="worlds_heading">Темы интерфейса</string>
+    <string name="worlds_current">Сейчас · %1$s</string>
+    <string name="world_morok">Морок · Кровь</string>
+    <string name="world_nav">Навь</string>
+    <string name="world_yav">Явь</string>
+    <string name="world_prav">Правь</string>
+    <string name="world_mara">Мара</string>
+    <string name="world_veles">Велес</string>
+    <string name="world_perun">Перун</string>
+    <string name="world_kupala">Купала</string>
+    <string name="world_kalinov">Калинов мост</string>
+    <string name="world_chernobog">Чернобог</string>
+    <string name="world_yaga">Баба-яга</string>
+    <string name="world_koschei">Кощей</string>
+    <string name="world_blizzard">Метель</string>
+    <string name="world_forest">Чёрный лес</string>
+    <string name="world_viy">Вий</string>
+    <string name="world_belobog">Белобог</string>
+</resources>

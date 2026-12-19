@@ -1,0 +1,21 @@
+<resources>
+    <string name="worlds_library">Library</string>
+    <string name="worlds_heading">Interface themes</string>
+    <string name="worlds_current">Active · %1$s</string>
+    <string name="world_morok">Morok · Blood</string>
+    <string name="world_nav">Nav</string>
+    <string name="world_yav">Yav</string>
+    <string name="world_prav">Prav</string>
+    <string name="world_mara">Mara</string>
+    <string name="world_veles">Veles</string>
+    <string name="world_perun">Perun</string>
+    <string name="world_kupala">Kupala</string>
+    <string name="world_kalinov">Kalinov Bridge</string>
+    <string name="world_chernobog">Chernobog</string>
+    <string name="world_yaga">Baba Yaga</string>
+    <string name="world_koschei">Koschei</string>
+    <string name="world_blizzard">Blizzard</string>
+    <string name="world_forest">Black Forest</string>
+    <string name="world_viy">Viy</string>
+    <string name="world_belobog">Belobog</string>
+</resources>

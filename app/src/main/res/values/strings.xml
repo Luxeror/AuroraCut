@@ -1,4 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AuroraCut</string>
+    <string name="library_tab">Галерея</string>
+    <string name="moments_tab">Моменты</string>
+    <string name="worlds_tab">Темы</string>
+    <string name="video_name">Видео</string>
+    <string name="import_error">Некоторые видео не удалось открыть. Проверьте доступ к файлам.</string>
+    <string name="storage_error">Не удалось обновить закладки. Проверьте свободное место.</string>
+    <string name="moment_saved">Момент сохранён</string>
+    <string name="moments_saved">Новые моменты сохранены</string>
+    <string name="already_saved">Уже в закладках</string>
+    <string name="analysis_failed">Не удалось найти видимые кадры. Проверьте доступ и формат видео.</string>
+    <string name="find_video">Выбрать видео</string>
+    <string name="cancel_scan">Отменить поиск</string>
+    <string name="scanning">Ищем смены сцен и движение…</string>
+    <string name="moments_info">Найдите до пяти ярких моментов по смене кадров или отметьте их в плеере. Оригинал останется без изменений.</string>
+    <string name="moments_note">Закладки открывают исходное видео. Для файлов из других приложений может снова понадобиться доступ.</string>
+    <string name="auto_mark">Автопоиск</string>
+    <string name="manual_mark">Вручную</string>
+    <string name="remove_mark">Удалить закладку</string>
+    <string name="remove_title">Удалить закладку %1$s?</string>
+    <string name="keep_mark">Оставить</string>
 </resources>

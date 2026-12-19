@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_back">Back</string>
+    <string name="player_mark">Mark moment</string>
+    <string name="player_find">Find moments</string>
+    <string name="player_brightness">Brightness %1$d%%</string>
+    <string name="player_volume">Volume %1$d%%</string>
+    <string name="player_fixed_volume">Use the device volume keys</string>
+    <string name="player_reset_zoom">%1$d%% · Reset</string>
+    <string name="player_subtitles">Subtitles</string>
+    <string name="player_subtitles_off">Turn off</string>
+    <string name="player_track">Track %1$d</string>
+    <string name="player_choose_subtitle">Open SRT, VTT, ASS or SSA</string>
+    <string name="player_wrong_subtitle">Cannot open subtitles. Choose an SRT, VTT, ASS or SSA file.</string>
+    <string name="player_unavailable">Cannot connect to the playback service</string>
+    <string name="player_failed">Cannot play video. Check file access and format support.</string>
+    <string name="player_retry">Reopen video</string>
+    <string name="player_pip">Picture in picture</string>
+    <string name="player_pip_failed">Picture in picture was blocked by the system</string>
+    <string name="player_speed">Speed</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_before">−10 s</string>
+    <string name="player_after">+10 s</string>
+    <string name="player_frames">Step at ≈ %1$.2f fps</string>
+    <string name="player_prev_frame">−1 frame</string>
+    <string name="player_next_frame">+1 frame</string>
+    <string name="player_loop_start">Start A</string>
+    <string name="player_loop_end">End B</string>
+    <string name="player_reset">Reset</string>
+    <string name="player_loop_invalid">Choose B after A</string>
+    <string name="player_background">Background audio</string>
+    <string name="player_seek">Video position</string>
+</resources>

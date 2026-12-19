@@ -9,5 +9,6 @@ data class VideoAsset(
     val sizeBytes: Long,
     val width: Int,
     val height: Int,
-    val relativePath: String?
+    val relativePath: String?,
+    val dateModifiedMs: Long = 0
 )

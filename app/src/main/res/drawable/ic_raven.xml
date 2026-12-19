@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#8B0000" android:pathData="M21,54a33,33 0,1 0,66 0a33,33 0,1 0,-66 0" />
+    <path android:fillColor="#E01B24" android:pathData="M23,54a30,30 0,1 0,60 0a30,30 0,1 0,-60 0" />
+    <path android:fillColor="#FF655F" android:pathData="M25,50Q32,17 65,28Q36,24 25,50" />
+    <!-- Raven in profile with three carved feathers. -->
+    <path android:fillColor="#000000" android:pathData="M15,78Q31,72 37,54L31,58L39,47L35,48Q41,37 48,36L45,34Q58,31 64,40Q78,43 81,54L68,51L75,55L63,54L67,64L63,61Q68,72 62,89L23,91Z" />
+    <path android:fillColor="#E01B24" android:pathData="M33,74L53,55L44,68L49,65L32,80L38,72Z M46,82L57,65L54,76Z M62,44L73,48L63,46Z" />
+    <path android:fillColor="#E8DCC4" android:pathData="M49,41L60,42L55,46Z" />
+</vector>

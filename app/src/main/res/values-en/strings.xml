@@ -1,4 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AuroraCut</string>
+    <string name="library_tab">Gallery</string>
+    <string name="moments_tab">Moments</string>
+    <string name="worlds_tab">Themes</string>
+    <string name="video_name">Video</string>
+    <string name="import_error">Some videos could not be opened. Check file access.</string>
+    <string name="storage_error">Cannot update bookmarks. Check your available storage.</string>
+    <string name="moment_saved">Moment saved</string>
+    <string name="moments_saved">New moments saved</string>
+    <string name="already_saved">Already bookmarked</string>
+    <string name="analysis_failed">No visible frames found. Check video access and format.</string>
+    <string name="find_video">Choose a video</string>
+    <string name="cancel_scan">Cancel search</string>
+    <string name="scanning">Looking for cuts and motion…</string>
+    <string name="moments_info">Find up to five highlights from scene changes or mark them in the player. Your original stays intact.</string>
+    <string name="moments_note">Bookmarks open the original video. Files shared by another app may require access again.</string>
+    <string name="auto_mark">Auto</string>
+    <string name="manual_mark">Manual</string>
+    <string name="remove_mark">Delete bookmark</string>
+    <string name="remove_title">Delete bookmark at %1$s?</string>
+    <string name="keep_mark">Keep</string>
 </resources>

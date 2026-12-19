@@ -1,0 +1,28 @@
+<resources>
+    <string name="gallery_import">Открыть видео</string>
+    <string name="gallery_refresh">Обновить</string>
+    <string name="gallery_request">Разрешить доступ</string>
+    <string name="gallery_notice">Чтобы видеть ролики и миниатюры с устройства, разрешите доступ к видео. Отдельные файлы можно открыть без него.</string>
+    <string name="gallery_partial">Видны только выбранные видео.</string>
+    <string name="gallery_reselect">Изменить выбор</string>
+    <string name="gallery_settings">Настройки</string>
+    <string name="gallery_error">Не удалось прочитать медиатеку. Проверьте доступ к видео и обновите список.</string>
+    <string name="gallery_empty">На устройстве пока нет доступных видео.</string>
+    <string name="gallery_search">Имя видео или папка</string>
+    <string name="gallery_clear">Очистить</string>
+    <string name="gallery_no_matches">Ничего не найдено</string>
+    <string name="gallery_date">По дате</string>
+    <string name="gallery_folder">Папки</string>
+    <string name="gallery_longest">Сначала длинные</string>
+    <string name="gallery_largest">Сначала большие</string>
+    <string name="gallery_places">Места</string>
+    <string name="gallery_place_info">Проверка геометок в роликах медиатеки идёт на устройстве. Координаты округляются до 0,01°. Файлы из импорта не сканируются.</string>
+    <string name="gallery_scan">Проверить видео (%1$d)</string>
+    <string name="gallery_cancel">Остановить</string>
+    <string name="gallery_unchecked">Без проверки</string>
+    <string name="gallery_unknown_place">Нет доступной геометки</string>
+    <string name="gallery_unknown_folder">Без папки</string>
+    <string name="gallery_unknown_date">Без даты</string>
+    <string name="gallery_imports">Из файлов</string>
+    <string name="gallery_video">Видео</string>
+</resources>
