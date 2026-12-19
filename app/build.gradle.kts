@@ -81,6 +81,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
@@ -114,7 +115,7 @@ dependencies {
 // Resolve the API 34 test image through Gradle so UI tests work with a warm offline cache too.
 val androidTestImage by configurations.creating
 dependencies {
-    androidTestImage("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7@jar")
+    androidTestImage("org.robolectric:android-all:14-robolectric-10818077@jar")
 }
 val testImageDir = layout.buildDirectory.dir("test-image")
 val prepareTestImage by tasks.registering(Sync::class) {
@@ -123,6 +124,7 @@ val prepareTestImage by tasks.registering(Sync::class) {
 }
 tasks.withType<Test>().configureEach {
     dependsOn(prepareTestImage)
+    systemProperty("robolectric.usePreinstrumentedJars", "false")
     systemProperty("robolectric.dependency.dir", testImageDir.get().asFile)
     maxHeapSize = "2g"
 }
