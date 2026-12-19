@@ -1,0 +1,36 @@
+package com.luxeron.auroracut
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import com.luxeron.auroracut.ui.AuroraRoot
+import dagger.hilt.android.AndroidEntryPoint
+
+@AndroidEntryPoint
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            AuroraRoot(initialMedia = extractSharedMedia(intent))
+        }
+    }
+
+    private fun extractSharedMedia(source: Intent?): List<Uri> {
+        if (source == null || source.type?.startsWith("video/") != true) return emptyList()
+        return when (source.action) {
+            Intent.ACTION_SEND -> {
+                @Suppress("DEPRECATION")
+                listOfNotNull(source.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
+            }
+            Intent.ACTION_SEND_MULTIPLE -> {
+                @Suppress("DEPRECATION")
+                source.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
+            }
+            else -> emptyList()
+        }
+    }
+}
