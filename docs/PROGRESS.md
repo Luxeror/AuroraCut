@@ -84,3 +84,5 @@
 
 
 - Исправление lint: коммит `dc82c9a96ede8e892ddc30838a4ef50c4c4bc006` добавляет прямую `@UnstableApi` на `VideoPlayerScreen`; коммит `5448ca47f88046e30933a1dd6f174ce2f233004b` уточняет target для `@ApplicationContext`. Lint не отключался. Коммит `5e14356596700340ccfb00b3f6d2bee80373d6f2` распространяет маркер на `AuroraRoot`; результат новой проверки фиксируется ниже.
+
+- Коммит `1726b7e7e0ad0c3a069b9960af5e56ff375213c8` распространяет `@UnstableApi` на `MainActivity`, чтобы линтер видел явно отмеченную границу входа в Compose root. Полный CI после этого коммита ожидается.
