@@ -28,3 +28,26 @@ For each shipped asset, record:
 - Required attribution
 - Modifications made
 - Runtime usage and fallback, if applicable
+
+## Stage 1 artwork
+
+All entries in this section were drawn for AuroraCut by Codex for Luxeror in 2026. Source is the original code in this repository. License for each item is [MIT](LICENSE). Retain the copyright and permission notice on redistribution. No imported artwork, font data, network requests or image decoders are required.
+
+| Asset | Path or declaration | Usage |
+|---|---|---|
+| Raven on a red disc | [ic_raven.xml](app/src/main/res/drawable/ic_raven.xml), [ic_launcher.xml](app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml) | Adaptive launcher icon over black |
+| Moon, hills, mist and pines | [WorldScene.kt](app/src/main/java/com/luxeron/auroracut/ui/theme/WorldScene.kt) | Common landscape rendered with Compose |
+| Theme swatch and check | [WorldsScreen.kt](app/src/main/java/com/luxeron/auroracut/ui/theme/WorldsScreen.kt) | Selection indicator, supplemented by an accessibility state |
+
+The following original works share the same source file, [WorldSeals.kt](app/src/main/java/com/luxeron/auroracut/ui/theme/WorldSeals.kt). Each declaration contains three paths for the theme picker and library cover. Palettes are defined in [AccentWorld.kt](app/src/main/java/com/luxeron/auroracut/ui/theme/AccentWorld.kt).
+
+| Declaration | Artwork | Declaration | Artwork |
+|---|---|---|---|
+| MOROK | Raven and dripping red paint | NAV | Sailboat and wandering lights |
+| YAV | Stag in dawn light | PRAV | Silver mountain pass |
+| MARA | Crescent between thorns | VELES | Forest lantern |
+| PERUN | Lightning over the valley | KUPALA | Bonfire |
+| KALINOV | Arched bridge | CHERNOBOG | Howling wolf |
+| YAGA | Hut on stilts | KOSCHEI | Iron crown |
+| BLIZZARD | Windswept mountain slopes | FOREST | Black pines |
+| VIY | Carved eye | BELOBOG | Sunbird in flight |
