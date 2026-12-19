@@ -38,7 +38,7 @@
 | Этап | Результат | Статус |
 |---|---|---|
 | 0 | Архитектура, CI, дизайн-система, скелет приложения | **Завершён** |
-| 1 | Галерея и видеоплеер | **В работе — CI ожидается** |
+| 1 | Галерея и видеоплеер | **В работе — базовая реализация CI проверена** |
 | 2 | Многодорожечный таймлайн, операции и проекты | Не начат |
 | 3 | Рендер и аппаратное кодирование | Не начат |
 | 4 | Анализ аудио, beat grid и автомонтаж | Не начат |
@@ -76,17 +76,31 @@
 - Hilt GalleryViewModel загружает состояние асинхронно и передаёт результаты в Compose.
 - Media3 ExoPlayer: полноценное встраивание PlayerView, воспроизведение выбранного видео, скорости 0.25×–4×, перемотка ±10 секунд и A–B повтор.
 - Добавлены unit-тесты фильтрации галереи по имени и папке.
-- Первый CI-прогон этапа 1 собрал APK и прошёл unit-тесты, но lint остановился на opt-in для `PlayerView.controllerShowTimeoutMs`. Сначала был добавлен Kotlin `@OptIn`, но lint сообщил, что этот маркер не распознаётся как RequiresOptIn в Media3. Он заменён прямой аннотацией `@UnstableApi` на функцию плеера. Следующий lint-прогон показал необходимость распространить маркер на вызывающий Compose root; добавлена `@UnstableApi` к `AuroraRoot`, CI перезапущен.
+- Первые CI-прогоны этапа 1 выявили необходимость явно распространить Media3 `@UnstableApi` через функцию плеера, Compose root и Activity. После этого свежий прогон прошёл unit-тесты, lint и debug-сборку.
 
 ### Ограничения текущей версии плеера
 
 Пока не реализованы double-tap seek, жесты яркости/громкости, pinch-to-zoom, long-press 2×, покадровый stepping с гарантией точного кадра, PiP, субтитры, фоновый playback service, Highlights и расширенная сортировка по геолокации/событиям. Эти возможности остаются задачами следующих подэтапов, а не заявляются готовыми.
 
 
-- Исправление lint: коммит `dc82c9a96ede8e892ddc30838a4ef50c4c4bc006` добавляет прямую `@UnstableApi` на `VideoPlayerScreen`; коммит `5448ca47f88046e30933a1dd6f174ce2f233004b` уточняет target для `@ApplicationContext`. Lint не отключался. Коммит `5e14356596700340ccfb00b3f6d2bee80373d6f2` распространяет маркер на `AuroraRoot`; результат новой проверки фиксируется ниже.
+- Исправление lint: коммит `dc82c9a96ede8e892ddc30838a4ef50c4c4bc006` добавляет прямую `@UnstableApi` на `VideoPlayerScreen`; коммит `5448ca47f88046e30933a1dd6f174ce2f233004b` уточняет target для `@ApplicationContext`. Lint не отключался. `@UnstableApi` проставлен на `VideoPlayerScreen`, `AuroraRoot` и `MainActivity`.
 
-- Коммит `1726b7e7e0ad0c3a069b9960af5e56ff375213c8` распространяет `@UnstableApi` на `MainActivity`, чтобы линтер видел явно отмеченную границу входа в Compose root. Полный CI после этого коммита ожидается.
+- Коммит `1726b7e7e0ad0c3a069b9960af5e56ff375213c8` распространяет `@UnstableApi` на `MainActivity`, чтобы линтер видел явно отмеченную границу входа в Compose root. Коммит `9736e52614abf9edf1b1ea8b108e1eab0fe13349` прошёл `testDebugUnitTest`, `lintDebug` и `assembleDebug`; загрузка артефакта `AuroraCut-debug` завершилась успешно. ZIP-артефакт: 15 665 310 байт; run: https://github.com/Luxeror/AuroraCut/actions/runs/50490873404; срок хранения до 2 января 2027 г.
 
 - Дополнен плеер: double-tap по левой/правой половине видео перематывает на ±10 секунд; удержание временно включает 2× и при отпускании возвращает выбранную скорость.
 - Добавлена ручная кнопка Picture-in-Picture и activity/manifest-конфигурация PiP. Эта возможность требует проверки на реальном Android 14/HyperOS устройстве.
 - После добавления жестов и PiP актуальная сборка должна пройти новый CI; previous passing APK remains Stage 0 artifact only.
+
+
+### Проверка свежего APK этапа 1
+
+- Проверенный commit: `9736e52614abf9edf1b1ea8b108e1eab0fe13349`.
+- GitHub Actions run: https://github.com/Luxeror/AuroraCut/actions/runs/50490873404.
+- `testDebugUnitTest`: success.
+- `lintDebug`: success.
+- `assembleDebug`: success.
+- `upload-artifact`: success.
+- Artifact: `AuroraCut-debug`, 15 665 310 байт (сжатый GitHub artifact, содержит debug APK), доступен до 2 января 2027 г.
+- В этот APK вошли MediaStore gallery, thumbnails/search/date grouping, ExoPlayer, скоростной выбор 0.25×–4×, ±10s, A–B repeat, double-tap seek, временное удержание 2× и ручной Picture-in-Picture.
+- Проверка на физическом Xiaomi 14T Pro ещё не выполнена. Фактическое поведение PiP, жестов, разрешений и HDR/codec profiles на HyperOS требует device QA.
+- Этап 1 остаётся открытым: ещё предстоят вертикальные жесты яркости/громкости, pinch zoom, покадровая навигация, внешние субтитры, PiP lifecycle polishing, background playback/media session, Highlights и расширенная сортировка.
