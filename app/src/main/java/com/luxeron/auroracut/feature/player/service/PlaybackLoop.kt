@@ -1,6 +1,7 @@
 package com.luxeron.auroracut.feature.player.service
 
 /** An unset end is intentional while the user is still choosing point B. */
+@ConsistentCopyVisibility
 internal data class PlaybackLoop private constructor(val start: Long, val end: Long) {
     val active: Boolean get() = end >= 0
 
