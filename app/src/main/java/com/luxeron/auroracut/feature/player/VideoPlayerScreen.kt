@@ -3,10 +3,13 @@ package com.luxeron.auroracut.feature.player
 import android.app.Activity
 import android.app.PictureInPictureParams
 import android.content.Context
+import android.media.AudioManager
 import android.content.ContextWrapper
 import android.util.Rational
+import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.horizontalScroll
@@ -30,6 +33,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +43,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.style.TextAlign
+import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,6 +71,31 @@ fun VideoPlayerScreen(
     var pointA by rememberSaveable { mutableLongStateOf(-1L) }
     var pointB by rememberSaveable { mutableLongStateOf(-1L) }
     var playerView by remember { mutableStateOf<PlayerView?>(null) }
+    val activity = remember(context) { context.findActivity() }
+    val originalBrightness = remember(activity) {
+        activity?.window?.attributes?.screenBrightness
+            ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+    }
+    var brightness by remember(activity) {
+        mutableFloatStateOf(if (originalBrightness >= 0f) originalBrightness else 0.5f)
+    }
+    val audioManager = remember(context) {
+        context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    }
+    val maxMusicVolume = remember(audioManager) {
+        audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+    }
+    var musicVolume by remember(audioManager) {
+        mutableIntStateOf(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC))
+    }
+    var gestureLabel by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(gestureLabel) {
+        if (gestureLabel != null) {
+            delay(700)
+            gestureLabel = null
+        }
+    }
 
     LaunchedEffect(asset.uri, player) {
         player.setMediaItem(MediaItem.fromUri(asset.uri))
@@ -83,8 +114,13 @@ fun VideoPlayerScreen(
         }
     }
 
-    DisposableEffect(player) {
-        onDispose { player.release() }
+    DisposableEffect(player, activity, originalBrightness) {
+        onDispose {
+            player.release()
+            activity?.window?.attributes = activity.window.attributes.apply {
+                screenBrightness = originalBrightness
+            }
+        }
     }
 
     Column(
@@ -173,7 +209,68 @@ fun VideoPlayerScreen(
                             }
                         )
                     }
-            )
+            ) {
+                Row(Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .pointerInput(activity, originalBrightness) {
+                                var currentBrightness = brightness
+                                detectVerticalDragGestures { change, dragAmount ->
+                                    change.consume()
+                                    currentBrightness = (
+                                        currentBrightness - dragAmount / size.height.coerceAtLeast(1)
+                                    ).coerceIn(0.02f, 1f)
+                                    brightness = currentBrightness
+                                    activity?.window?.attributes = activity.window.attributes.apply {
+                                        screenBrightness = currentBrightness
+                                    }
+                                    gestureLabel = "Яркость ${(currentBrightness * 100).roundToInt()}%"
+                                }
+                            }
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .pointerInput(audioManager, maxMusicVolume) {
+                                var currentVolume =
+                                    audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                        .toFloat() / maxMusicVolume
+                                detectVerticalDragGestures { change, dragAmount ->
+                                    change.consume()
+                                    currentVolume = (
+                                        currentVolume - dragAmount / size.height.coerceAtLeast(1)
+                                    ).coerceIn(0f, 1f)
+                                    val targetVolume = (currentVolume * maxMusicVolume).roundToInt()
+                                    runCatching {
+                                        audioManager.setStreamVolume(
+                                            AudioManager.STREAM_MUSIC,
+                                            targetVolume.coerceIn(0, maxMusicVolume),
+                                            0
+                                        )
+                                    }
+                                    musicVolume = targetVolume.coerceIn(0, maxMusicVolume)
+                                    gestureLabel = "Громкость ${(currentVolume * 100).roundToInt()}%"
+                                }
+                            }
+                    )
+                }
+                if (gestureLabel != null) {
+                    Text(
+                        text = gestureLabel.orEmpty(),
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 14.dp, vertical = 9.dp)
+                    )
+                }
+            }
         }
 
         Text(
