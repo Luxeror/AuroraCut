@@ -1,0 +1,35 @@
+package com.luxeron.auroracut.ui.state
+
+import android.net.Uri
+import com.luxeron.auroracut.ui.theme.AccentWorld
+
+enum class AuroraDestination(val title: String, val glyph: String) {
+    GALLERY("Галерея", "▦"),
+    PROJECTS("Проекты", "◈"),
+    CREATE("Создать", "+"),
+    TEMPLATES("Шаблоны", "✧"),
+    PROFILE("Профиль", "◉")
+}
+
+data class AuroraUiState(
+    val destination: AuroraDestination = AuroraDestination.GALLERY,
+    val world: AccentWorld = AccentWorld.MOROK,
+    val selectedMedia: List<Uri> = emptyList()
+)
+
+sealed interface AuroraAction {
+    data class Navigate(val destination: AuroraDestination) : AuroraAction
+    data class SelectWorld(val world: AccentWorld) : AuroraAction
+    data class AddMedia(val uris: List<Uri>) : AuroraAction
+}
+
+object AuroraReducer {
+    fun reduce(state: AuroraUiState, action: AuroraAction): AuroraUiState =
+        when (action) {
+            is AuroraAction.Navigate -> state.copy(destination = action.destination)
+            is AuroraAction.SelectWorld -> state.copy(world = action.world)
+            is AuroraAction.AddMedia -> state.copy(
+                selectedMedia = (state.selectedMedia + action.uris).distinct()
+            )
+        }
+}
