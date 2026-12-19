@@ -1,6 +1,7 @@
 package com.luxeron.auroracut.ui
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -31,10 +32,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +41,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.luxeron.auroracut.domain.media.VideoAsset
+import com.luxeron.auroracut.feature.gallery.GalleryBrowserScreen
+import com.luxeron.auroracut.feature.gallery.GalleryViewModel
+import com.luxeron.auroracut.feature.player.VideoPlayerScreen
 import com.luxeron.auroracut.ui.theme.AccentWorld
 import com.luxeron.auroracut.ui.state.AuroraAction
 import com.luxeron.auroracut.ui.state.AuroraDestination
@@ -50,7 +53,10 @@ import com.luxeron.auroracut.ui.state.AuroraUiState
 import com.luxeron.auroracut.ui.theme.AuroraTheme
 
 @Composable
-fun AuroraRoot(initialMedia: List<Uri> = emptyList()) {
+fun AuroraRoot(
+    initialMedia: List<Uri> = emptyList(),
+    galleryViewModel: GalleryViewModel
+) {
     var uiState by remember {
         mutableStateOf(AuroraUiState(selectedMedia = initialMedia.distinct()))
     }
@@ -65,55 +71,69 @@ fun AuroraRoot(initialMedia: List<Uri> = emptyList()) {
         dispatch(AuroraAction.AddMedia(uris))
     }
 
+    BackHandler(enabled = uiState.playingVideo != null) {
+        dispatch(AuroraAction.ClosePlayer)
+    }
+
     AuroraTheme(world = uiState.world) {
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = Color.Black,
-            bottomBar = {
-                NavigationBar(
-                    containerColor = Color(0xFF080707),
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    tonalElevation = 0.dp
-                ) {
-                    AuroraDestination.entries.forEach { item ->
-                        NavigationBarItem(
-                            selected = uiState.destination == item,
-                            onClick = { dispatch(AuroraAction.Navigate(item)) },
-                            icon = {
-                                Text(
-                                    text = item.glyph,
-                                    fontSize = if (item == AuroraDestination.CREATE) 25.sp else 21.sp,
-                                    fontWeight = FontWeight.Medium
+        val activeVideo = uiState.playingVideo
+        if (activeVideo != null) {
+            VideoPlayerScreen(
+                asset = activeVideo,
+                onBack = { dispatch(AuroraAction.ClosePlayer) }
+            )
+        } else {
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                containerColor = Color.Black,
+                bottomBar = {
+                    NavigationBar(
+                        containerColor = Color(0xFF080707),
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        tonalElevation = 0.dp
+                    ) {
+                        AuroraDestination.entries.forEach { item ->
+                            NavigationBarItem(
+                                selected = uiState.destination == item,
+                                onClick = { dispatch(AuroraAction.Navigate(item)) },
+                                icon = {
+                                    Text(
+                                        text = item.glyph,
+                                        fontSize = if (item == AuroraDestination.CREATE) 25.sp else 21.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                },
+                                label = { Text(item.title, fontSize = 10.sp, maxLines = 1) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.secondary,
+                                    selectedTextColor = MaterialTheme.colorScheme.secondary,
+                                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                                    unselectedIconColor = Color(0xFF827A79),
+                                    unselectedTextColor = Color(0xFF827A79)
                                 )
-                            },
-                            label = { Text(item.title, fontSize = 10.sp, maxLines = 1) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.secondary,
-                                selectedTextColor = MaterialTheme.colorScheme.secondary,
-                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                                unselectedIconColor = Color(0xFF827A79),
-                                unselectedTextColor = Color(0xFF827A79)
                             )
-                        )
+                        }
                     }
                 }
-            }
-        ) { innerPadding ->
-            when (uiState.destination) {
-                AuroraDestination.GALLERY -> GalleryScreen(
-                    selectedMedia = uiState.selectedMedia,
-                    onImport = { importLauncher.launch(arrayOf("video/*", "image/*")) },
-                    modifier = Modifier.padding(innerPadding)
-                )
-                AuroraDestination.PROJECTS -> ProjectsScreen(Modifier.padding(innerPadding))
-                AuroraDestination.CREATE -> CreateScreen(
-                    selectedWorld = uiState.world,
-                    onWorldSelected = { dispatch(AuroraAction.SelectWorld(it)) },
-                    onImport = { importLauncher.launch(arrayOf("video/*", "image/*")) },
-                    modifier = Modifier.padding(innerPadding)
-                )
-                AuroraDestination.TEMPLATES -> TemplatesScreen(Modifier.padding(innerPadding))
-                AuroraDestination.PROFILE -> ProfileScreen(uiState.world, Modifier.padding(innerPadding))
+            ) { innerPadding ->
+                when (uiState.destination) {
+                    AuroraDestination.GALLERY -> GalleryBrowserScreen(
+                        viewModel = galleryViewModel,
+                        importedMediaCount = uiState.selectedMedia.size,
+                        onImport = { importLauncher.launch(arrayOf("video/*", "image/*")) },
+                        onPlay = { dispatch(AuroraAction.PlayVideo(it)) },
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                    AuroraDestination.PROJECTS -> ProjectsScreen(Modifier.padding(innerPadding))
+                    AuroraDestination.CREATE -> CreateScreen(
+                        selectedWorld = uiState.world,
+                        onWorldSelected = { dispatch(AuroraAction.SelectWorld(it)) },
+                        onImport = { importLauncher.launch(arrayOf("video/*", "image/*")) },
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                    AuroraDestination.TEMPLATES -> TemplatesScreen(Modifier.padding(innerPadding))
+                    AuroraDestination.PROFILE -> ProfileScreen(uiState.world, Modifier.padding(innerPadding))
+                }
             }
         }
     }
