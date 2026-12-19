@@ -51,6 +51,7 @@ class GalleryUiStateTest {
         val result = GalleryUiState(videos = clips, searchQuery = "family").filteredVideos
         assertEquals(listOf("2"), result.map { it.id })
     }
+
     @Test
     fun twoDecembersOnTheSameWeekdayAreNotMerged() {
         val records = listOf("2016-12-19", "2022-12-19").mapIndexed { i, day ->
@@ -85,6 +86,14 @@ class GalleryUiStateTest {
         val state = GalleryUiState(imports = clips, searchQuery = "   FaMILy  ")
         assertEquals(listOf(clips.last()), state.project().sections[Heading.Imports])
         assertEquals(0, state.copy(mode = GalleryMode.PLACES).project().nextBatch.size)
+    }
+
+    @Test
+    fun sharedLocalClipsRetainDurationAndDimensionsWhileAccessIsGranted() {
+        val imported = clips.first().copy(durationMs = 0, width = 0, height = 0)
+        val state = GalleryUiState(videos = clips, imports = listOf(imported))
+        assertEquals(clips.first(), state.project().sections[Heading.Imports]?.single())
+        assertEquals(imported, state.copy(videos = emptyList()).project().sections[Heading.Imports]?.single())
     }
 
     @Test

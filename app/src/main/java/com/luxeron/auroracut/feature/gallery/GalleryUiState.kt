@@ -43,8 +43,15 @@ data class GalleryUiState(
     /** Called on Dispatchers.Default. Use actual dates (including year), not translated labels, as keys. */
     fun project(zone: ZoneId = ZoneId.systemDefault()): GalleryFeed {
         val sections = linkedMapOf<Heading, List<VideoAsset>>()
-        val picked = imports.matching(searchQuery).distinctBy { it.uri }
-        val seen = picked.mapTo(HashSet()) { it.uri }
+        val seen = HashSet<String>()
+        val picked = if (imports.isEmpty()) {
+            emptyList()
+        } else {
+            // A shared URI may refer to a local clip. Prefer its full metadata while access lasts.
+            val importedUris = imports.mapTo(HashSet()) { it.uri }
+            val local = videos.asSequence().filter { it.uri in importedUris }.associateBy { it.uri }
+            imports.map { local[it.uri] ?: it }.matching(searchQuery).filter { seen.add(it.uri) }
+        }
         val library = filteredVideos.filter { seen.add(it.uri) }
         if (picked.isNotEmpty()) sections[Heading.Imports] = picked
         when (mode) {

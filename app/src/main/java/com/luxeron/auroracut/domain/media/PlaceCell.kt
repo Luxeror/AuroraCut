@@ -3,6 +3,7 @@ package com.luxeron.auroracut.domain.media
 import kotlin.math.roundToInt
 
 /** An approximate area, rounded to hundredths of a degree. Never persist raw GPS tags. */
+@ConsistentCopyVisibility
 data class PlaceCell private constructor(val latitude: Int, val longitude: Int) {
     companion object {
         // MediaMetadataRetriever returns signed ISO 6709 decimal degrees, optionally with altitude.

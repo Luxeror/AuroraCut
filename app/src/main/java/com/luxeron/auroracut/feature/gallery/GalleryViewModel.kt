@@ -33,10 +33,12 @@ class GalleryViewModel @Inject constructor(
     fun refresh(access: GalleryAccess) {
         refreshJob?.cancel()
         stopLocating()
+        if (access == GalleryAccess.NONE && state.access == access) return
         // The selected set can change without a change to the permission bit.
         if (access != GalleryAccess.FULL || access != state.access) {
             state = state.copy(
                 access = access, videos = emptyList(), places = emptyMap(), feed = GalleryFeed(),
+                mode = if (access == GalleryAccess.NONE && state.mode == GalleryMode.PLACES) GalleryMode.DATE else state.mode,
                 isLoading = false, failed = false
             )
             rebuild()
@@ -51,6 +53,7 @@ class GalleryViewModel @Inject constructor(
                 val unchanged = withContext(indexDispatcher) { previous == videos }
                 state = state.copy(
                     videos = if (unchanged) previous else videos,
+                    mode = if (videos.isEmpty() && state.mode == GalleryMode.PLACES) GalleryMode.DATE else state.mode,
                     isLoading = false,
                     places = if (unchanged) state.places else emptyMap()
                 )
