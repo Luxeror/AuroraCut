@@ -76,11 +76,11 @@
 - Hilt GalleryViewModel загружает состояние асинхронно и передаёт результаты в Compose.
 - Media3 ExoPlayer: полноценное встраивание PlayerView, воспроизведение выбранного видео, скорости 0.25×–4×, перемотка ±10 секунд и A–B повтор.
 - Добавлены unit-тесты фильтрации галереи по имени и папке.
-- Первый CI-прогон этапа 1 собрал APK и прошёл unit-тесты, но lint остановился на opt-in для `PlayerView.controllerShowTimeoutMs`. Сначала был добавлен Kotlin `@OptIn`, но lint сообщил, что этот маркер не распознаётся как RequiresOptIn в Media3. Он заменён прямой аннотацией `@UnstableApi` на функцию плеера; повторный CI-прогон ожидается.
+- Первый CI-прогон этапа 1 собрал APK и прошёл unit-тесты, но lint остановился на opt-in для `PlayerView.controllerShowTimeoutMs`. Сначала был добавлен Kotlin `@OptIn`, но lint сообщил, что этот маркер не распознаётся как RequiresOptIn в Media3. Он заменён прямой аннотацией `@UnstableApi` на функцию плеера. Следующий lint-прогон показал необходимость распространить маркер на вызывающий Compose root; добавлена `@UnstableApi` к `AuroraRoot`, CI перезапущен.
 
 ### Ограничения текущей версии плеера
 
 Пока не реализованы double-tap seek, жесты яркости/громкости, pinch-to-zoom, long-press 2×, покадровый stepping с гарантией точного кадра, PiP, субтитры, фоновый playback service, Highlights и расширенная сортировка по геолокации/событиям. Эти возможности остаются задачами следующих подэтапов, а не заявляются готовыми.
 
 
-- Исправление lint: коммит `dc82c9a96ede8e892ddc30838a4ef50c4c4bc006` добавляет прямую `@UnstableApi` на `VideoPlayerScreen`; коммит `5448ca47f88046e30933a1dd6f174ce2f233004b` уточняет target для `@ApplicationContext`. Lint не отключался.
+- Исправление lint: коммит `dc82c9a96ede8e892ddc30838a4ef50c4c4bc006` добавляет прямую `@UnstableApi` на `VideoPlayerScreen`; коммит `5448ca47f88046e30933a1dd6f174ce2f233004b` уточняет target для `@ApplicationContext`. Lint не отключался. Коммит `5e14356596700340ccfb00b3f6d2bee80373d6f2` распространяет маркер на `AuroraRoot`; результат новой проверки фиксируется ниже.
