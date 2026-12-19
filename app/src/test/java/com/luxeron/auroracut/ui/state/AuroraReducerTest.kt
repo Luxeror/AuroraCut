@@ -10,10 +10,10 @@ class AuroraReducerTest {
         val initial = AuroraUiState()
         val updated = AuroraReducer.reduce(
             initial,
-            AuroraAction.Navigate(AuroraDestination.PROJECTS)
+            AuroraAction.Navigate(AuroraDestination.MOMENTS)
         )
 
-        assertEquals(AuroraDestination.PROJECTS, updated.destination)
+        assertEquals(AuroraDestination.MOMENTS, updated.destination)
         assertEquals(initial.world, updated.world)
         assertEquals(initial.selectedMedia, updated.selectedMedia)
     }
