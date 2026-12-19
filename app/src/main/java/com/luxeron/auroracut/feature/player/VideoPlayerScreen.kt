@@ -43,7 +43,7 @@ import androidx.media3.ui.PlayerView
 import com.luxeron.auroracut.domain.media.VideoAsset
 import kotlinx.coroutines.delay
 
-@OptIn(UnstableApi::class)
+@UnstableApi
 @Composable
 fun VideoPlayerScreen(
     asset: VideoAsset,
