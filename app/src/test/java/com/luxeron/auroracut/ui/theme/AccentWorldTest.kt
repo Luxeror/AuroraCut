@@ -2,6 +2,7 @@ package com.luxeron.auroracut.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.PathParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,6 +15,17 @@ class AccentWorldTest {
         assertEquals(worlds.size, worlds.map { it.label }.toSet().size)
         assertEquals(worlds.size, worlds.map { it.primaryHex }.toSet().size)
         assertEquals(worlds.size, worlds.map { it.colorScheme().primary }.toSet().size)
+    }
+
+    @Test
+    fun eachWorldHasItsOwnParsableCarving() {
+        val shapes = AccentWorld.entries.map { it.seal() }
+        assertEquals(shapes.size, shapes.map { it.silhouette }.toSet().size)
+        for (shape in shapes) {
+            for (layer in listOf(shape.silhouette, shape.engraving, shape.sparks)) {
+                assertTrue(PathParser().parsePathString(layer).toNodes().isNotEmpty())
+            }
+        }
     }
 
     @Test
