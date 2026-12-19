@@ -1,0 +1,28 @@
+<resources>
+    <string name="gallery_import">Open videos</string>
+    <string name="gallery_refresh">Refresh</string>
+    <string name="gallery_request">Allow access</string>
+    <string name="gallery_notice">Allow video access to browse clips and thumbnails on this device. You can still open individual files without it.</string>
+    <string name="gallery_partial">Only selected videos are visible.</string>
+    <string name="gallery_reselect">Edit selection</string>
+    <string name="gallery_settings">Settings</string>
+    <string name="gallery_error">Could not read the library. Check video permissions and refresh.</string>
+    <string name="gallery_empty">No videos available on this device yet.</string>
+    <string name="gallery_search">Video or folder name</string>
+    <string name="gallery_clear">Clear</string>
+    <string name="gallery_no_matches">No results</string>
+    <string name="gallery_date">By date</string>
+    <string name="gallery_folder">Folders</string>
+    <string name="gallery_longest">Longest first</string>
+    <string name="gallery_largest">Largest first</string>
+    <string name="gallery_places">Places</string>
+    <string name="gallery_place_info">Check location tags in your library on this device. Coordinates are rounded to 0.01°. Imported files are excluded.</string>
+    <string name="gallery_scan">Check videos (%1$d)</string>
+    <string name="gallery_cancel">Stop</string>
+    <string name="gallery_unchecked">Unchecked</string>
+    <string name="gallery_unknown_place">No location tag available</string>
+    <string name="gallery_unknown_folder">No folder</string>
+    <string name="gallery_unknown_date">No date</string>
+    <string name="gallery_imports">From files</string>
+    <string name="gallery_video">Video</string>
+</resources>
