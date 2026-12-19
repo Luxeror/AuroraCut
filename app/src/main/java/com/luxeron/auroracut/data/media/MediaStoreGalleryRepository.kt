@@ -13,7 +13,7 @@ import kotlinx.coroutines.withContext
 
 @Singleton
 class MediaStoreGalleryRepository @Inject constructor(
-    @ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context
 ) : GalleryRepository {
 
     override suspend fun loadVideos(): List<VideoAsset> = withContext(Dispatchers.IO) {
