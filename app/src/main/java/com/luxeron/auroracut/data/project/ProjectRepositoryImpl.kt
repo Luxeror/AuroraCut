@@ -13,7 +13,7 @@ class ProjectRepositoryImpl @Inject constructor(
 ) : ProjectRepository {
     override fun observeProjects(): Flow<List<VideoProject>> =
         projectDao.observeProjects().map { entities ->
-            entities.map(ProjectEntity::toDomain)
+            entities.map { entity -> entity.toDomain() }
         }
 
     override suspend fun save(project: VideoProject) {
