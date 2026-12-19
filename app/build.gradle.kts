@@ -112,19 +112,8 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
-// Resolve the API 34 test image through Gradle so UI tests work with a warm offline cache too.
-val androidTestImage by configurations.creating
-dependencies {
-    androidTestImage("org.robolectric:android-all:14-robolectric-10818077@jar")
-}
-val testImageDir = layout.buildDirectory.dir("test-image")
-val prepareTestImage by tasks.registering(Sync::class) {
-    from(androidTestImage)
-    into(testImageDir)
-}
+// Let Robolectric resolve both the selected device and compile-time Android SDKs.
 tasks.withType<Test>().configureEach {
-    dependsOn(prepareTestImage)
-    systemProperty("robolectric.usePreinstrumentedJars", "false")
-    systemProperty("robolectric.dependency.dir", testImageDir.get().asFile)
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
     maxHeapSize = "2g"
 }
