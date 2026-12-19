@@ -6,11 +6,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.media3.common.util.UnstableApi
 import androidx.activity.viewModels
 import com.luxeron.auroracut.feature.gallery.GalleryViewModel
 import com.luxeron.auroracut.ui.AuroraRoot
 import dagger.hilt.android.AndroidEntryPoint
 
+@UnstableApi
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
