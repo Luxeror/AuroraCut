@@ -16,16 +16,16 @@
 
 ## Структура
 
-- `app/` — Android application, композиция приложения и DI.
-- `docs/` — архитектура, дизайн-система и журнал этапов.
-- `assets/slavic/` — проверенные свободные и оригинальные ассеты.
-- `gradle/` — каталог версий и настройки сборки.
+- app/ — Android application, композиция приложения и DI.
+- docs/ — архитектура, дизайн-система и журнал этапов.
+- assets/slavic/ — каталог оригинальных и проверенных свободных ассетов.
+- Gradle Kotlin DSL — корневые и модульные build scripts.
 
 Внутри приложения код разделяется по слоям и feature-пакетам. Границы будут выделяться в отдельные Gradle-модули по мере стабилизации API.
 
 ## Сборка
 
-Требуются JDK 17, Android SDK Platform 37 и Gradle 9.6.0.
+Требуются JDK 17, Android SDK Platform 37 и Gradle 9.3.1.
 
 ```bash
 gradle assembleDebug
@@ -33,17 +33,23 @@ gradle testDebugUnitTest
 gradle lintDebug
 ```
 
-Debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
+Debug APK: app/build/outputs/apk/debug/app-debug.apk.
 
-CI на GitHub Actions выполняет тесты, lint и debug-сборку. Публикация подписанного release APK требует настройки GitHub Actions Secrets для keystore. Секреты и файлы ключей нельзя коммитить в репозиторий.
+CI на GitHub Actions выполняет тесты, lint и debug-сборку. Тег вида v* запускает подписанный release build и публикацию APK. Для этого предварительно добавь Actions Secrets:
+- AURORACUT_KEYSTORE_BASE64 — base64 содержимое release keystore.
+- AURORACUT_KEYSTORE_PASSWORD — пароль хранилища.
+- AURORACUT_KEY_ALIAS — alias ключа.
+- AURORACUT_KEY_PASSWORD — пароль ключа.
+
+Не коммить keystore или пароли в репозиторий. Пока секреты не заданы, workflow не публикует подписанный release APK.
 
 ## Документация
 
-- [Прогресс](docs/PROGRESS.md)
-- [Архитектурные решения](docs/DECISIONS.md)
-- [Дизайн-система](docs/DESIGN.md)
-- [Реестр ассетов](ASSETS.md)
-- [Лицензии](LICENSES.md)
+- Прогресс: docs/PROGRESS.md
+- Архитектурные решения: docs/DECISIONS.md
+- Дизайн-система: docs/DESIGN.md
+- Реестр ассетов: ASSETS.md
+- Лицензии: LICENSES.md
 
 ## Принципы качества
 
