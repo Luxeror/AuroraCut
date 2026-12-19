@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -52,6 +53,7 @@ internal fun VideoSurface(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val currentTap by rememberUpdatedState(onTap)
     val audio = remember(context) { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val originalBrightness = remember(activity) {
@@ -128,7 +130,7 @@ internal fun VideoSurface(
                         },
                     )
                 }
-                .pointerInput(activity, audio) {
+                .pointerInput(activity, audio, resources) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val left = down.position.x < size.width / 2f
@@ -165,16 +167,16 @@ internal fun VideoSurface(
                                             activity?.window?.apply {
                                                 attributes = attributes.apply { screenBrightness = level }
                                             }
-                                            message = context.getString(R.string.player_brightness, (level * 100).roundToInt())
+                                            message = resources.getString(R.string.player_brightness, (level * 100).roundToInt())
                                         } else {
                                             val next = (level * maxVolume).roundToInt()
                                             if (next != lastVolume) {
                                                 lastVolume = next
                                                 message = try {
                                                     audio.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0)
-                                                    context.getString(R.string.player_volume, (next * 100f / maxVolume).roundToInt())
+                                                    resources.getString(R.string.player_volume, (next * 100f / maxVolume).roundToInt())
                                                 } catch (_: SecurityException) {
-                                                    context.getString(R.string.player_fixed_volume)
+                                                    resources.getString(R.string.player_fixed_volume)
                                                 }
                                             }
                                         }
