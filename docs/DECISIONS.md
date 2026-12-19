@@ -87,3 +87,20 @@
 **Причина:** аппаратный decode path остаётся в распоряжении Media3/Android decoder selection, а интерфейс сохраняет возможность дальнейшего перехода к собственным transport controls.
 
 **Ограничение:** фактический выбор аппаратного/программного декодера, HDR и поддержка конкретного профиля зависят от codec capabilities и прошивки; один лишь ExoPlayer dependency не гарантирует любой формат.
+
+
+## 2026-12-19 — D-013: Media3 experimental API boundary
+
+**Решение:** annotate the PlayerView integration, Compose route and activity boundary with Media3 `@UnstableApi`. Keep Android lint enabled.
+
+**Причина:** lint treats Media3's `UnstableApi` marker as an explicit API contract. A Kotlin `@OptIn` is insufficient because this marker is not a Kotlin `@RequiresOptIn` annotation.
+
+**Последствие:** when PlayerView usage expands into another source declaration, its call boundary must be marked too; do not suppress the lint rule globally.
+
+## 2026-12-19 — D-014: native PiP with explicit user action
+
+**Решение:** enter Android Picture-in-Picture only through a visible player control, using a 16:9 aspect ratio. Activity is resizable and declares `supportsPictureInPicture`.
+
+**Причина:** this avoids surprising background mode transitions and keeps the app in control of playback lifecycle.
+
+**Ограничение:** vendor-specific behavior, particularly on HyperOS, must be device-tested. PiP support in the app manifest is not a guarantee of seamless mode transitions on every firmware build.
