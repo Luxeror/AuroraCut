@@ -43,34 +43,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luxeron.auroracut.ui.theme.AccentWorld
+import com.luxeron.auroracut.ui.state.AuroraAction
+import com.luxeron.auroracut.ui.state.AuroraDestination
+import com.luxeron.auroracut.ui.state.AuroraReducer
+import com.luxeron.auroracut.ui.state.AuroraUiState
 import com.luxeron.auroracut.ui.theme.AuroraTheme
-
-private enum class Destination(val title: String, val glyph: String) {
-    GALLERY("Галерея", "▦"),
-    PROJECTS("Проекты", "◈"),
-    CREATE("Создать", "+"),
-    TEMPLATES("Шаблоны", "✧"),
-    PROFILE("Профиль", "◉")
-}
 
 @Composable
 fun AuroraRoot(initialMedia: List<Uri> = emptyList()) {
-    var destination by rememberSaveable { mutableStateOf(Destination.GALLERY) }
-    var worldName by rememberSaveable { mutableStateOf(AccentWorld.MOROK.name) }
-    val selectedMedia = remember {
-        mutableStateListOf<Uri>().apply { addAll(initialMedia) }
+    var uiState by remember {
+        mutableStateOf(AuroraUiState(selectedMedia = initialMedia.distinct()))
     }
-    val world = AccentWorld.valueOf(worldName)
+
+    fun dispatch(action: AuroraAction) {
+        uiState = AuroraReducer.reduce(uiState, action)
+    }
 
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
-        uris.forEach { uri ->
-            if (uri !in selectedMedia) selectedMedia.add(uri)
-        }
+        dispatch(AuroraAction.AddMedia(uris))
     }
 
-    AuroraTheme(world = world) {
+    AuroraTheme(world = uiState.world) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = Color.Black,
@@ -80,15 +75,14 @@ fun AuroraRoot(initialMedia: List<Uri> = emptyList()) {
                     contentColor = MaterialTheme.colorScheme.onSurface,
                     tonalElevation = 0.dp
                 ) {
-                    Destination.entries.forEach { item ->
-                        val active = destination == item
+                    AuroraDestination.entries.forEach { item ->
                         NavigationBarItem(
-                            selected = active,
-                            onClick = { destination = item },
+                            selected = uiState.destination == item,
+                            onClick = { dispatch(AuroraAction.Navigate(item)) },
                             icon = {
                                 Text(
                                     text = item.glyph,
-                                    fontSize = if (item == Destination.CREATE) 25.sp else 21.sp,
+                                    fontSize = if (item == AuroraDestination.CREATE) 25.sp else 21.sp,
                                     fontWeight = FontWeight.Medium
                                 )
                             },
@@ -105,21 +99,21 @@ fun AuroraRoot(initialMedia: List<Uri> = emptyList()) {
                 }
             }
         ) { innerPadding ->
-            when (destination) {
-                Destination.GALLERY -> GalleryScreen(
-                    selectedMedia = selectedMedia,
+            when (uiState.destination) {
+                AuroraDestination.GALLERY -> GalleryScreen(
+                    selectedMedia = uiState.selectedMedia,
                     onImport = { importLauncher.launch(arrayOf("video/*", "image/*")) },
                     modifier = Modifier.padding(innerPadding)
                 )
-                Destination.PROJECTS -> ProjectsScreen(Modifier.padding(innerPadding))
-                Destination.CREATE -> CreateScreen(
-                    selectedWorld = world,
-                    onWorldSelected = { worldName = it.name },
+                AuroraDestination.PROJECTS -> ProjectsScreen(Modifier.padding(innerPadding))
+                AuroraDestination.CREATE -> CreateScreen(
+                    selectedWorld = uiState.world,
+                    onWorldSelected = { dispatch(AuroraAction.SelectWorld(it)) },
                     onImport = { importLauncher.launch(arrayOf("video/*", "image/*")) },
                     modifier = Modifier.padding(innerPadding)
                 )
-                Destination.TEMPLATES -> TemplatesScreen(Modifier.padding(innerPadding))
-                Destination.PROFILE -> ProfileScreen(world, Modifier.padding(innerPadding))
+                AuroraDestination.TEMPLATES -> TemplatesScreen(Modifier.padding(innerPadding))
+                AuroraDestination.PROFILE -> ProfileScreen(uiState.world, Modifier.padding(innerPadding))
             }
         }
     }
