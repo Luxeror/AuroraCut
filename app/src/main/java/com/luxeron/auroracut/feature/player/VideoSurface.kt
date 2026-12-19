@@ -47,6 +47,7 @@ internal fun VideoSurface(
     player: Player,
     activity: Activity?,
     pip: Boolean,
+    playing: Boolean,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -87,6 +88,7 @@ internal fun VideoSurface(
             onRelease = { it.player = null },
             update = { view ->
                 view.player = player
+                view.keepScreenOn = playing && !pip
                 view.videoSurfaceView?.apply {
                     scaleX = if (pip) 1f else scale
                     scaleY = scaleX

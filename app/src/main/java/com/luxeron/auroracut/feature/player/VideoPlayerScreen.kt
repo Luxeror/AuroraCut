@@ -253,6 +253,7 @@ fun VideoPlayerScreen(
                     player = player,
                     activity = activity,
                     pip = pip,
+                    playing = state.playing,
                     onTap = { expanded = !expanded },
                     modifier = Modifier.fillMaxWidth().weight(1f).onGloballyPositioned {
                         val rect = it.boundsInWindow()

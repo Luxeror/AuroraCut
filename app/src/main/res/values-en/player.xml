@@ -29,4 +29,5 @@
     <string name="player_loop_end">End B</string>
     <string name="player_reset">Reset</string>
     <string name="player_loop_invalid">Choose B after A</string>
+    <string name="player_background">Background audio</string>
 </resources>

@@ -7,14 +7,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -45,6 +49,7 @@ import kotlinx.coroutines.delay
 
 internal data class TransportState(
     val running: Boolean,
+    val playing: Boolean,
     val ended: Boolean,
     val failed: Boolean,
     val speed: Float,
@@ -55,6 +60,7 @@ internal data class TransportState(
 
 private fun Player.transportState() = TransportState(
     running = playWhenReady && playbackState != Player.STATE_ENDED,
+    playing = isPlaying,
     ended = playbackState == Player.STATE_ENDED,
     failed = playerError != null,
     speed = playbackParameters.speed,
@@ -83,12 +89,12 @@ private fun SeekRow(player: Player, state: TransportState) {
     var position by remember(player) { mutableLongStateOf(player.currentPosition) }
     var scrub by remember(player) { mutableStateOf<Long?>(null) }
     val owner = LocalLifecycleOwner.current
-    LaunchedEffect(player, owner, state.running) {
+    LaunchedEffect(player, owner, state.playing) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             do {
                 position = player.currentPosition
                 delay(200)
-            } while (state.running)
+            } while (state.playing)
         }
     }
     DisposableEffect(player) {
@@ -264,6 +270,24 @@ internal fun PlayerControls(
                 onClick = onFindMoments,
                 modifier = Modifier.fillMaxWidth().testTag("find_moments"),
             ) { Text(stringResource(R.string.player_find)) }
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .toggleable(
+                        value = playback.backgroundEnabled,
+                        role = Role.Switch,
+                        onValueChange = playback::setBackgroundEnabled,
+                    )
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.player_background),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Switch(checked = playback.backgroundEnabled, onCheckedChange = null)
+            }
         }
     }
 }
