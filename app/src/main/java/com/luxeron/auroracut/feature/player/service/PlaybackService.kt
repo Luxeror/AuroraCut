@@ -36,6 +36,7 @@ class PlaybackService : MediaSessionService(), Player.Listener {
     private lateinit var session: MediaSession
     private var boundary: PlayerMessage? = null
     internal val player: Player get() = engine
+    internal var backgroundEnabled by mutableStateOf(true)
     internal var loop by mutableStateOf(PlaybackLoop.Empty)
         private set
 
@@ -80,7 +81,10 @@ class PlaybackService : MediaSessionService(), Player.Listener {
 
     internal inner class LocalBinder : Binder() {
         fun attach(asset: VideoAsset): PlaybackService {
-            if (currentVideo?.uri != asset.uri) setLoop(-1, -1)
+            if (currentVideo?.uri != asset.uri) {
+                setLoop(-1, -1)
+                backgroundEnabled = true
+            }
             currentVideo = asset
             return this@PlaybackService
         }
@@ -128,6 +132,10 @@ class PlaybackService : MediaSessionService(), Player.Listener {
         if (loop.shouldRewind(engine.currentPosition, engine.playWhenReady)) {
             engine.seekTo(loop.start)
         }
+    }
+
+    internal fun onScreenHidden() {
+        if (!backgroundEnabled) engine.pause()
     }
 
     internal fun exitPlayer() {

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -12,6 +13,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.luxeron.auroracut.domain.media.VideoAsset
@@ -25,6 +29,18 @@ internal fun rememberPlayback(asset: VideoAsset): PlaybackConnection {
         connection.bind(context)
         onDispose { connection.unbind(context) }
     }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val activity = LocalActivity.current
+    DisposableEffect(lifecycle, activity, connection) {
+        // Visible PiP can be paused at the Activity level. Stop means the surface is hidden.
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && activity?.isChangingConfigurations != true) {
+                connection.onScreenHidden()
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     return connection
 }
 
@@ -36,6 +52,7 @@ internal class PlaybackConnection(private val asset: VideoAsset) : ServiceConnec
     var failed by mutableStateOf(false)
         private set
     val player: Player? get() = service?.player
+    val backgroundEnabled: Boolean get() = service?.backgroundEnabled ?: true
     val loopA: Long get() = service?.loop?.start ?: -1
     val loopB: Long get() = service?.loop?.end ?: -1
 
@@ -70,6 +87,14 @@ internal class PlaybackConnection(private val asset: VideoAsset) : ServiceConnec
     override fun onBindingDied(name: ComponentName) = onServiceDisconnected(name)
 
     override fun onNullBinding(name: ComponentName) = onServiceDisconnected(name)
+
+    fun setBackgroundEnabled(value: Boolean) {
+        service?.backgroundEnabled = value
+    }
+
+    fun onScreenHidden() {
+        service?.onScreenHidden()
+    }
 
     fun setLoop(aMs: Long, bMs: Long) {
         service?.setLoop(aMs, bMs)

@@ -5,8 +5,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import com.luxeron.auroracut.domain.media.VideoAsset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -32,10 +34,17 @@ class PlaybackServiceTest {
             assertEquals(1000L, player.currentPosition)
             assertEquals(PlaybackLoop.at(1000, 3000, 6000), binder.attach(clip).loop)
             assertEquals(clip, PlaybackService.currentVideo)
+            player.playWhenReady = true
+            service.onScreenHidden()
+            assertTrue(player.playWhenReady)
+            service.backgroundEnabled = false
+            binder.attach(clip).onScreenHidden()
+            assertFalse(player.playWhenReady)
 
             val other = clip.copy(id = "456", uri = "content://media/456")
             assertEquals(PlaybackLoop.Empty, binder.attach(other).loop)
             assertEquals(other, PlaybackService.currentVideo)
+            assertTrue(service.backgroundEnabled)
             service.exitPlayer()
             assertNull(PlaybackService.currentVideo)
             assertEquals(0, player.mediaItemCount)
