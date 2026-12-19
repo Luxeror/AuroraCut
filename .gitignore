@@ -13,3 +13,5 @@ captures/
 *.pfx
 .DS_Store
 Thumbs.db
+
+.kotlin/
